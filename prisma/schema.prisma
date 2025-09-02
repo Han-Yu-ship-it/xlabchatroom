@@ -1,0 +1,59 @@
+// Prisma schema文件
+// 定义数据库模型和配置
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// 用户模型
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  email     String?  @unique
+  password  String?  // 用于后续的认证功能
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 关联关系
+  rooms    Room[]    // 用户创建的房间
+  messages Message[] // 用户发送的消息
+
+  @@map("users")
+}
+
+// 聊天房间模型
+model Room {
+  id          Int      @id @default(autoincrement())
+  roomName    String
+  createdById String   // 创建者ID
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // 关联关系
+  createdBy User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  messages  Message[] // 房间内的消息
+
+  @@map("rooms")
+}
+
+// 消息模型
+model Message {
+  id       Int      @id @default(autoincrement())
+  content  String
+  senderId String   // 发送者ID (对应User.id)
+  roomId   Int      // 房间ID
+  createdAt DateTime @default(now())
+  
+  // 关联关系
+  sender User @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  room   Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  // 索引优化查询性能
+  @@index([roomId, createdAt])
+  @@map("messages")
+}
